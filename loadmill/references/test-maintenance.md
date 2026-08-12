@@ -64,16 +64,17 @@ Before calling `apply_test_suite_sync`:
    - extraction updates
    - flow-control updates
 6. Re-check dependent flows because upstream flow changes can affect downstream steps.
-7. Validate suite with `validate_test_suite`.
-8. Fix all validation errors before run.
-9. Commit to a descriptive branch when Git handoff is requested.
-10. Ask for required runtime overrides.
-11. Run the updated suite using `run_test_suite`.
-12. Fetch run details with `get_test_suite_run`.
-13. Inspect failing flow runs using `get_test_suite_flow_run`.
-14. Summarize failing flow, likely cause, and proposed fix.
-15. Iterate until pass or explicit blocker.
-16. If the user wants Loadmill UI updated from Git, perform the sync workflow below.
+7. Validate the local suite against the public Loadmill schema.
+8. Fix local schema failures before committing.
+9. When Git handoff, execution, or authoritative remote validation is requested and authorized, commit and push the descriptive branch.
+10. For remote MCP after the push, call `validate_test_suite` with `id`, pushed `branch`, and `platform`; fix failures, push, and validate the new branch HEAD again. If push was not authorized, report authoritative validation as pending.
+11. Ask for required runtime overrides.
+12. Run the updated suite using `run_test_suite`.
+13. Fetch run details with `get_test_suite_run`.
+14. Inspect failing flow runs using `get_test_suite_flow_run`.
+15. Summarize failing flow, likely cause, and proposed fix.
+16. Iterate until pass or explicit blocker.
+17. If the user wants Loadmill UI updated from Git, perform the sync workflow below.
 
 ## Workflow - Sync Loadmill From Git
 
@@ -118,14 +119,17 @@ Cause:
 2. Schema mismatch.
 3. Server-side validation rejection.
 4. MCP server cannot access the local file path.
-5. Schema fetch/compile setup failed.
+5. Remote branch was not pushed or does not contain the expected suite.
+6. Schema fetch/compile setup failed.
 
 Fix:
-1. Resolve input/parsing issues first.
-2. If validation type is `file-access`, retry with `content`.
-3. Resolve schema errors next.
-4. Resolve server validation errors last.
-5. Re-validate before any execution attempt.
+1. Resolve input/parsing issues first and run local schema validation.
+2. Use `path` only when MCP shares the local filesystem.
+3. For remote MCP, commit and push, then validate with `id`, `branch`, and `platform`.
+4. Use `content` only for a reasonably small direct payload.
+5. Resolve schema and strict suite-content errors using the reported configuration paths.
+6. Resolve server validation errors last.
+7. Push corrections and re-validate the current remote branch HEAD before execution.
 
 ### Intermittent or flaky failures
 
@@ -167,7 +171,7 @@ Use this output shape:
 
 1. Target bug/update is implemented in YAML or notes.
 2. Backend/API behavior change is reflected in requests/assertions when applicable.
-3. Validation passes for YAML changes.
+3. Local schema preflight and authoritative validation pass for YAML changes.
 4. Post-change run status is reported when execution was requested.
 5. Pending UI changes were checked before any Loadmill Git checkout.
 6. Remaining risk and next action are explicit.
