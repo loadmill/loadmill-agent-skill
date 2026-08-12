@@ -1,0 +1,84 @@
+name: Release Loadmill skill
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "loadmill/**"
+      - ".github/workflows/release.yml"
+permissions:
+  contents: write
+
+concurrency:
+  group: release-loadmill-skill
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Validate skill
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f loadmill/SKILL.md
+          test -f loadmill/agents/openai.yaml
+          test "$(head -n 1 loadmill/SKILL.md)" = "---"
+          grep -q '^name: loadmill$' loadmill/SKILL.md
+          grep -q '^description: ' loadmill/SKILL.md
+
+          if find loadmill -type l -print -quit | grep -q .; then
+            echo "The skill must not contain symbolic links"
+            exit 1
+          fi
+
+      - name: Build archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist
+          find loadmill -exec touch -t 198001010000 {} +
+          find loadmill -type f -print \
+            | LC_ALL=C sort \
+            | zip -X dist/loadmill.zip -@
+
+          unzip -Z1 dist/loadmill.zip | grep -qx 'loadmill/SKILL.md'
+
+          cd dist
+          sha256sum loadmill.zip > loadmill.zip.sha256
+
+      - name: Publish latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          tag="skill-${GITHUB_SHA:0:12}"
+          release_state="$(gh release view "${tag}" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+
+          if [ "${release_state}" = "false" ]; then
+            echo "Release ${tag} is already published"
+            exit 0
+          fi
+
+          if [ "${release_state}" = "true" ]; then
+            gh release delete "${tag}" --cleanup-tag --yes
+          fi
+
+          gh release create "${tag}" \
+            dist/loadmill.zip \
+            dist/loadmill.zip.sha256 \
+            --target "${GITHUB_SHA}" \
+            --title "Loadmill Agent Skill ${GITHUB_SHA:0:12}" \
+            --notes "Automatically built from commit ${GITHUB_SHA}." \
+            --draft
+
+          gh release edit "${tag}" --draft=false --latest

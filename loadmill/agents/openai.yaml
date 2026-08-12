@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loadmill"
+  short_description: "Create, maintain, and run Loadmill tests"
+  default_prompt: "Use $loadmill to create, maintain, validate, sync, or run Loadmill test suites."
