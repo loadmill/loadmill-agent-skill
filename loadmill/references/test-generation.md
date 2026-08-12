@@ -60,7 +60,7 @@ Do not apply a Git checkout with `apply_test_suite_sync` until the user explicit
 7. Reuse shared flow patterns where appropriate.
 8. Validate with `validate_test_suite`.
 9. Fix all validation failures before moving forward.
-10. Create a descriptive branch and commit changes when the user wants Git handoff.
+10. Create a descriptive branch, commit, and push the changes when execution or Git handoff is requested.
 11. Ask for overrides in `key=value,key2=value2` format if execution is requested.
 12. Run the suite from the feature branch using `run_test_suite` when branch-specific YAML must be tested.
 13. Fetch status/details with `get_test_suite_run`.
@@ -77,7 +77,7 @@ Do not apply a Git checkout with `apply_test_suite_sync` until the user explicit
 5. Implement initial flows and keep flow ordering intentional.
 6. Validate with `validate_test_suite`.
 7. Fix all validation failures before moving forward.
-8. Create a descriptive branch and commit changes when the user wants Git handoff.
+8. Create a descriptive branch, commit, and push the changes when execution or Git handoff is requested.
 9. Ask for overrides in `key=value,key2=value2` format if execution is requested.
 10. Run suite from the feature branch using `run_test_suite`.
 11. Fetch status/details with `get_test_suite_run`.

@@ -4,7 +4,7 @@ The official agent skill for creating, maintaining, validating, syncing, and run
 
 ## Installation
 
-Download [the latest release](https://github.com/loadmill/loadmill-agent-skill/releases/download/latest/loadmill.zip), extract it, and copy the `loadmill` directory into your agent's project skills directory.
+Download [the latest release](https://github.com/loadmill/loadmill-agent-skill/releases/latest/download/loadmill.zip), extract it, and copy the `loadmill` directory into your agent's project skills directory.
 
 | Agent | Directory |
 | --- | --- |
@@ -17,4 +17,4 @@ The skill requires the [Loadmill MCP server](https://docs.loadmill.com/loadmill-
 
 ## Releasing
 
-Merging a change under `loadmill/` into `master` validates the package and updates the rolling `latest` release automatically.
+Merging a change under `loadmill/` into `master` validates the package, creates an immutable release for the merge commit, and marks it as the latest release automatically.

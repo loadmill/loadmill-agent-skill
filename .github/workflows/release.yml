@@ -7,8 +7,6 @@ on:
     paths:
       - "loadmill/**"
       - ".github/workflows/release.yml"
-  workflow_dispatch:
-
 permissions:
   contents: write
 
@@ -63,26 +61,24 @@ jobs:
         run: |
           set -euo pipefail
 
-          if gh release view latest >/dev/null 2>&1; then
-            gh api \
-              --method PATCH \
-              "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" \
-              -f sha="${GITHUB_SHA}" \
-              -F force=true
+          tag="skill-${GITHUB_SHA:0:12}"
+          release_state="$(gh release view "${tag}" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
 
-            gh release upload latest \
-              dist/loadmill.zip \
-              dist/loadmill.zip.sha256 \
-              --clobber
-
-            gh release edit latest \
-              --title "Latest Loadmill Agent Skill" \
-              --notes "Automatically built from commit ${GITHUB_SHA}."
-          else
-            gh release create latest \
-              dist/loadmill.zip \
-              dist/loadmill.zip.sha256 \
-              --target "${GITHUB_SHA}" \
-              --title "Latest Loadmill Agent Skill" \
-              --notes "Automatically built from commit ${GITHUB_SHA}."
+          if [ "${release_state}" = "false" ]; then
+            echo "Release ${tag} is already published"
+            exit 0
           fi
+
+          if [ "${release_state}" = "true" ]; then
+            gh release delete "${tag}" --cleanup-tag --yes
+          fi
+
+          gh release create "${tag}" \
+            dist/loadmill.zip \
+            dist/loadmill.zip.sha256 \
+            --target "${GITHUB_SHA}" \
+            --title "Loadmill Agent Skill ${GITHUB_SHA:0:12}" \
+            --notes "Automatically built from commit ${GITHUB_SHA}." \
+            --draft
+
+          gh release edit "${tag}" --draft=false --latest
