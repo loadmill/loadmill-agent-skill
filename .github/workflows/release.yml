@@ -1,0 +1,88 @@
+name: Release Loadmill skill
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "loadmill/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-loadmill-skill
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Validate skill
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f loadmill/SKILL.md
+          test -f loadmill/agents/openai.yaml
+          test "$(head -n 1 loadmill/SKILL.md)" = "---"
+          grep -q '^name: loadmill$' loadmill/SKILL.md
+          grep -q '^description: ' loadmill/SKILL.md
+
+          if find loadmill -type l -print -quit | grep -q .; then
+            echo "The skill must not contain symbolic links"
+            exit 1
+          fi
+
+      - name: Build archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist
+          find loadmill -exec touch -t 198001010000 {} +
+          find loadmill -type f -print \
+            | LC_ALL=C sort \
+            | zip -X dist/loadmill.zip -@
+
+          unzip -Z1 dist/loadmill.zip | grep -qx 'loadmill/SKILL.md'
+
+          cd dist
+          sha256sum loadmill.zip > loadmill.zip.sha256
+
+      - name: Publish latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if gh release view latest >/dev/null 2>&1; then
+            gh api \
+              --method PATCH \
+              "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" \
+              -f sha="${GITHUB_SHA}" \
+              -F force=true
+
+            gh release upload latest \
+              dist/loadmill.zip \
+              dist/loadmill.zip.sha256 \
+              --clobber
+
+            gh release edit latest \
+              --title "Latest Loadmill Agent Skill" \
+              --notes "Automatically built from commit ${GITHUB_SHA}."
+          else
+            gh release create latest \
+              dist/loadmill.zip \
+              dist/loadmill.zip.sha256 \
+              --target "${GITHUB_SHA}" \
+              --title "Latest Loadmill Agent Skill" \
+              --notes "Automatically built from commit ${GITHUB_SHA}."
+          fi
