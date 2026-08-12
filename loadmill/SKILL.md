@@ -68,7 +68,7 @@ Loadmill MCP provides all required actions for this skill, including:
 
 ## Validation Contracts
 
-1. When the client can read the workspace, validate each changed YAML or JSON file locally against `https://app.loadmill.com/assets/schema/loadmill-test-suite.schema.v1.json` before committing.
+1. When the client can read the workspace, validate each changed suite definition under `loadmill-suites/` locally against `https://app.loadmill.com/assets/schema/loadmill-test-suite.schema.v1.json` before committing.
 2. Use `validate_test_suite` with `path` only when the MCP server shares the client's filesystem.
 3. For a remote MCP server, do not send a local path. Commit and push the changed suite, then call `validate_test_suite` with `id`, `branch`, and `platform` (`github`, `gitlab`, or `bitbucket`). This validates the current remote branch HEAD; it cannot see uncommitted changes, unpushed commits, or an earlier commit.
 4. Use `content` only for a direct suite payload that is reasonably small. Do not use it as the default workaround for large suites on remote MCP servers.
@@ -84,7 +84,7 @@ Loadmill MCP provides all required actions for this skill, including:
    - `server`: backend validation rejection.
    - `complete`: full validation passed.
    - `unknown`: unexpected validator failure.
-8. Fix all blocking issues, repeat the local preflight, push the corrected branch HEAD, and repeat authoritative validation before run execution.
+8. Fix all blocking issues and repeat the local preflight. For a filesystem-sharing MCP server, revalidate the corrected file with `path`. For a remote MCP server, push the corrected branch HEAD and repeat authoritative `id`/`branch`/`platform` validation before run execution.
 
 ## Required Final Output
 

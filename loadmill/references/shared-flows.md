@@ -40,12 +40,13 @@ Use this scenario to discover reusable published flows or manage the lifecycle o
 ## Publish and Activate
 
 1. Review the draft and trial evidence before publishing.
-2. Call `publish_shared_flow_version` only after the user explicitly approves publication.
-3. Provide a short version title and useful change description.
-4. Expect a published version of an existing shared flow to remain inactive. The first version of a new shared flow becomes active automatically when no active version exists.
-5. Use `list_shared_flow_versions` to inspect version ids, titles, notes, dates, and active state.
-6. Call `activate_shared_flow_version` only after explicit user approval because activation changes what consuming tests execute.
-7. Fetch the active view again and report the active version after activation.
+2. Before publishing the first version of a new shared flow, disclose that publication will automatically activate it and explicitly confirm that consequence with the user.
+3. Call `publish_shared_flow_version` only after the user explicitly approves publication and any automatic first-version activation.
+4. Provide a short version title and useful change description.
+5. Expect a published version of an existing shared flow to remain inactive. The first version of a new shared flow becomes active automatically when no active version exists.
+6. Use `list_shared_flow_versions` to inspect version ids, titles, notes, dates, and active state.
+7. Call `activate_shared_flow_version` only after explicit user approval because activation changes what consuming tests execute.
+8. Fetch the active view again and report the active version after activation.
 
 ## Failure Handling
 
