@@ -57,16 +57,17 @@ Do not apply a Git checkout with `apply_test_suite_sync` until the user explicit
 4. Present rationale and ask user confirmation to add flows there.
 5. Implement new flow(s) in the confirmed suite.
 6. Keep flow ordering intentional because upstream flows can affect downstream flows.
-7. Reuse shared flow patterns where appropriate.
-8. Validate with `validate_test_suite`.
-9. Fix all validation failures before moving forward.
-10. Create a descriptive branch, commit, and push the changes when execution or Git handoff is requested.
-11. Ask for overrides in `key=value,key2=value2` format if execution is requested.
-12. Run the suite from the feature branch using `run_test_suite` when branch-specific YAML must be tested.
-13. Fetch status/details with `get_test_suite_run`.
-14. If needed, inspect failing flow runs with `get_test_suite_flow_run`.
-15. Share run link and concise pass/fail summary.
-16. If the user wants Loadmill UI updated from Git, use `apply_test_suite_sync` only after the pending-change check and explicit confirmation.
+7. Search for reusable published flows with `search_shared_flows`; fetch a candidate's active configuration with `get_shared_flow` before referencing it.
+8. Validate the local file against the public Loadmill schema.
+9. Fix local schema failures before moving forward.
+10. When Git handoff, execution, or authoritative remote validation is requested and authorized, create a descriptive branch, commit, and push the changes.
+11. For remote MCP after the push, call `validate_test_suite` with the suite `id`, pushed `branch`, and `platform`; fix failures, push the correction, and validate the new branch HEAD again. If push was not authorized, report authoritative validation as pending.
+12. Ask for overrides in `key=value,key2=value2` format if execution is requested.
+13. Run the suite from the feature branch using `run_test_suite` when branch-specific YAML must be tested.
+14. Fetch status/details with `get_test_suite_run`.
+15. If needed, inspect failing flow runs with `get_test_suite_flow_run`.
+16. Share run link and concise pass/fail summary.
+17. If the user wants Loadmill UI updated from Git, use `apply_test_suite_sync` only after the pending-change check and explicit confirmation.
 
 ## Workflow - Path B (New Suite)
 
@@ -75,33 +76,37 @@ Do not apply a Git checkout with `apply_test_suite_sync` until the user explicit
 3. Capture the returned suite id.
 4. Create `loadmill-suites/{suite_name}.{suite_id}.yaml`.
 5. Implement initial flows and keep flow ordering intentional.
-6. Validate with `validate_test_suite`.
-7. Fix all validation failures before moving forward.
-8. Create a descriptive branch, commit, and push the changes when execution or Git handoff is requested.
-9. Ask for overrides in `key=value,key2=value2` format if execution is requested.
-10. Run suite from the feature branch using `run_test_suite`.
-11. Fetch status/details with `get_test_suite_run`.
-12. If needed, inspect failing flow runs with `get_test_suite_flow_run`.
-13. Share run link and concise pass/fail summary.
-14. If the user wants Loadmill UI updated from Git, use `apply_test_suite_sync` after confirming the target branch and platform.
+6. Validate the local file against the public Loadmill schema.
+7. Fix local schema failures before moving forward.
+8. When Git handoff, execution, or authoritative remote validation is requested and authorized, create a descriptive branch, commit, and push the changes.
+9. For remote MCP after the push, call `validate_test_suite` with the new suite `id`, pushed `branch`, and `platform`; fix and re-push failures until the current branch HEAD passes. If push was not authorized, report authoritative validation as pending.
+10. Ask for overrides in `key=value,key2=value2` format if execution is requested.
+11. Run suite from the feature branch using `run_test_suite`.
+12. Fetch status/details with `get_test_suite_run`.
+13. If needed, inspect failing flow runs with `get_test_suite_flow_run`.
+14. Share run link and concise pass/fail summary.
+15. If the user wants Loadmill UI updated from Git, use `apply_test_suite_sync` after confirming the target branch and platform.
 
 ## Naming and Layout
 
 1. Keep suite filename format exactly `{suite_name}.{suite_id}.yaml`.
 2. Keep suite name clear and stable; avoid ambiguous abbreviations.
-3. Reuse shared flows when possible instead of duplicating logic.
+3. Search published shared flows and inspect their active configuration before duplicating logic.
 4. Keep flows deterministic and explicit with assertions and extractions.
 5. Use existing files in `loadmill-suites/` as formatting/style references.
 
 ## Validation and Quality Bar
 
-1. Require a full validation pass before declaring completion.
-2. Prefer `validate_test_suite` with `path` when MCP can read the file.
-3. Use `content` when MCP cannot access the local path or returns `validationType: file-access`.
-4. Treat schema, server-side, file-access, and schema-setup failures as blockers unless the user explicitly accepts the limitation.
-5. Resolve parse/input errors first, then schema/server issues.
-6. Ensure each new flow has clear success criteria.
-7. Ensure user-approved target (existing suite vs new suite) is recorded before edits.
+1. Require both a local schema preflight and authoritative Loadmill validation before declaring completion.
+2. Validate local YAML/JSON against `https://app.loadmill.com/assets/schema/loadmill-test-suite.schema.v1.json` when the client can read the workspace.
+3. Use `validate_test_suite` with `path` only for a filesystem-sharing MCP server.
+4. For remote MCP, commit and push first, then validate with `id`, `branch`, and `platform`; do not pass a client-local path.
+5. Use `content` only for reasonably small direct payloads, not as the default remote workflow for large suites.
+6. Treat schema, strict suite-content, server-side, file-access, Git-access, and schema-setup failures as blockers unless the user explicitly accepts the limitation.
+7. Fix the precise configuration paths returned by strict validation.
+8. Resolve parse/input errors first, then schema/server issues.
+9. Ensure each new flow has clear success criteria.
+10. Ensure user-approved target (existing suite vs new suite) is recorded before edits.
 
 ## Common Failure Modes
 
@@ -124,8 +129,10 @@ Cause:
 2. Path is relative to a different working directory.
 
 Fix:
-1. Retry `validate_test_suite` with raw suite YAML/JSON in `content`.
-2. Report `validationType: file-access` if it remains blocked.
+1. Confirm whether MCP shares the client filesystem.
+2. For remote MCP, validate locally, commit and push, then call `validate_test_suite` with `id`, `branch`, and `platform`.
+3. Use `content` only when the suite is small enough to send directly.
+4. Report `validationType: file-access` or `git-access` if it remains blocked.
 
 ### Validation passes locally but run still fails
 
@@ -140,7 +147,7 @@ Fix:
 ## Done Criteria
 
 1. Suite YAML exists in `loadmill-suites/`.
-2. Validation passes with `validationType: complete`.
+2. Local schema preflight passes and authoritative validation returns `validationType: complete`.
 3. Run result is shared when execution was requested.
 4. Pending UI changes were checked before any Git checkout into Loadmill.
 5. Next action is explicit: rerun, PR, merge follow-up, or Loadmill sync.

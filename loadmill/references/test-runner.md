@@ -32,6 +32,7 @@ Ground workflow in current MCP implementation:
    - `id` (plan id)
    - `labels` (array)
    - `overrideParameters` (comma-separated string)
+   - `branch` (optional Git branch; use the latest configuration from that branch for the plan's suites)
 6. `get_test_plan_run` returns plan-run state and metadata.
 7. `get_labels` returns label ids and descriptions.
 8. `overrideParameters` parsing is strict and fails on malformed `key=value` pairs.
@@ -46,6 +47,7 @@ Execute before every run:
 5. Confirm override parameter string format.
 6. Confirm whether this is a baseline run or rerun.
 7. Confirm whether branch-specific YAML must be used.
+8. Confirm the branch was pushed before requesting a branch-backed run.
 
 If labels are unclear, call `get_labels` and propose a minimal high-signal set.
 
@@ -73,8 +75,8 @@ If the user asks to run selected flows from a branch, explain that MCP does not 
 ## Workflow - Plan Run by Labels
 
 1. Resolve candidate plans with `search_test_plans`.
-2. Confirm plan id and label set.
-3. Trigger execution with `run_test_plans` using labels and overrides.
+2. Confirm plan id, label set, and optional pushed branch.
+3. Trigger execution with `run_test_plans` using labels, overrides, and `branch` when branch-specific suite configuration must run.
 4. Track status with `get_test_plan_run` until terminal state or explicit next poll time.
 5. Report summary with run id and run link.
 6. On failure, identify failing suites and then drill into flow-level evidence when needed.
@@ -89,9 +91,10 @@ If the user asks to run selected flows from a branch, explain that MCP does not 
 3. Prefer smaller, high-signal label sets for fast feedback loops.
 4. Use selected-flow runs for focused debugging when branch-specific YAML is not required.
 5. Use branch suite runs when testing YAML changes from Git.
-6. Keep reports concise and actionable for developers in active coding flow.
-7. If run is still in progress, report partial state and explicit next poll time.
-8. For repeat failures, recommend maintenance workflow to patch suite or feature behavior.
+6. Use branch plan runs when a regression plan must exercise the latest configurations on a pushed Git branch.
+7. Keep reports concise and actionable for developers in active coding flow.
+8. If run is still in progress, report partial state and explicit next poll time.
+9. For repeat failures, recommend maintenance workflow to patch suite or feature behavior.
 
 ## Suggested Cadence During Feature Work
 
